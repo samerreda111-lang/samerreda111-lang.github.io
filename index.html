@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>News Cards Widget</title>
+<style>
+  body{font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial; margin:0; padding:16px; background:#f7f7f8;}
+  .container{max-width:980px;margin:0 auto;}
+  h1{font-size:18px;margin:0 0 12px;}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px;}
+  .card{background:#fff;border-radius:12px;box-shadow:0 6px 18px rgba(0,0,0,0.06);overflow:hidden;display:flex;flex-direction:column;height:100%}
+  .thumb{
+    width:100%;height:160px;background:#ddd;background-size:cover;background-position:center;
+  }
+  .body{padding:12px;display:flex;flex-direction:column;flex:1}
+  .title{font-size:15px;font-weight:600;margin:0 0 8px;line-height:1.25}
+  .meta{font-size:12px;color:#666;margin-bottom:8px}
+  .excerpt{font-size:13px;color:#333;margin-top:auto}
+  a.card-link{color:inherit;text-decoration:none}
+  .footer{padding:10px 12px;font-size:12px;color:#666;border-top:1px solid #f0f0f0;display:flex;justify-content:space-between;align-items:center}
+  .source{font-weight:600}
+  .time{font-size:12px;color:#999}
+  @media (max-width:420px) {
+    .thumb{height:120px}
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>Live News — Cards</h1>
+  <div id="grid" class="grid">Loading...</div>
+</div>
+
+<script>
+const rssUrl = "https://www.google.com/alerts/feeds/15239709451389936082/1911782263908438361";
+const api = "https://api.rss2json.com/v1/api.json?rss_url=" + encodeURIComponent(rssUrl);
+
+function stripHtml(html){
+  const tmp = document.createElement('div');
+  tmp.innerHTML = html;
+  return tmp.textContent || tmp.innerText || "";
+}
+
+function formatDate(d){
+  try {
+    const dt = new Date(d);
+    return dt.toLocaleString();
+  } catch(e){ return d; }
+}
+
+fetch(api)
+  .then(r=>r.json())
+  .then(data=>{
+    const grid = document.getElementById('grid');
+    if(!data || !data.items || data.items.length===0){ grid.innerHTML = '<p>No items found.</p>'; return; }
+    grid.innerHTML = '';
+    data.items.forEach(item=>{
+      const thumb = item.thumbnail || (item.enclosure && item.enclosure.link) || '';
+      const title = item.title || '';
+      const link = item.link || '#';
+      const pub = item.pubDate || '';
+      const source = (item.author || (data.feed && data.feed.title) || '');
+      const excerpt = stripHtml(item.description || item.content || '').slice(0,200);
+
+      const card = document.createElement('article');
+      card.className = 'card';
+
+      const a = document.createElement('a');
+      a.className = 'card-link';
+      a.href = link;
+      a.target = '_blank';
+      a.rel = 'noopener noreferrer';
+
+      if(thumb){
+        const th = document.createElement('div');
+        th.className = 'thumb';
+        th.style.backgroundImage = "url('"+thumb.replace(/'/g, "\'")+"')";
+        a.appendChild(th);
+      }
+
+      const body = document.createElement('div');
+      body.className = 'body';
+
+      const t = document.createElement('h2');
+      t.className = 'title';
+      t.textContent = title;
+      body.appendChild(t);
+
+      const m = document.createElement('div');
+      m.className = 'meta';
+      m.textContent = source + " • " + formatDate(pub);
+      body.appendChild(m);
+
+      const ex = document.createElement('div');
+      ex.className = 'excerpt';
+      ex.textContent = excerpt + (excerpt.length>=200 ? '…' : '');
+      body.appendChild(ex);
+
+      a.appendChild(body);
+      card.appendChild(a);
+
+      grid.appendChild(card);
+    });
+  })
+  .catch(err=>{
+    console.error(err);
+    document.getElementById('grid').innerHTML = '<p>Error loading feed.</p>';
+  });
+</script>
+</body>
+</html>
